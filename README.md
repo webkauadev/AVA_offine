@@ -19,6 +19,7 @@ Cópia offline e estática do AVA (Moodle) da faculdade que foi criado com REA, 
 - [O que tem aqui](#o-que-tem-aqui)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [O que funciona e o que não funciona](#o-que-funciona-e-o-que-não-funciona)
+- [Camada visual Fluent 2](#camada-visual-fluent-2)
 - [Aviso sobre o conteúdo](#aviso-sobre-o-conteúdo)
 
 ---
@@ -87,7 +88,7 @@ AVA_offline/
 - Navegar entre a página inicial, o painel, os cursos e as disciplinas.
 - Ler os conteúdos, abrir os links internos e baixar os arquivos das aulas.
 - Abrir e fechar as seções das disciplinas. O JavaScript do Moodle, que depende do servidor, foi trocado por um script local (`assets/offline.js`).
-- Tema visual próprio (`tema_pirata.css`), nas cores vermelho, preto e vinho.
+- Temas claro e escuro após a aplicação automática da camada Fluent 2.
 
 ❌ **Não funciona** (precisa do servidor do Moodle)
 

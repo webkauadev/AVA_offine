@@ -17,11 +17,11 @@ concurrency:
 jobs:
   aplicar:
     if: github.repository == 'VitorBlan/AVA_offine' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Obter publicação atual
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: main
       - name: Transformar e validar
@@ -29,16 +29,31 @@ jobs:
         run: |
           set -euo pipefail
           export PYTHONDONTWRITEBYTECODE=1
-          python3 fluent2/publicar.py
+          python3 fluent2/publicar.py 2>/dev/null || {
+            echo "::error::Publicação interrompida na transformação ou validação."
+            exit 1
+          }
       - name: Publicar somente alterações do tema
         shell: bash
         run: |
           set -euo pipefail
-          if git diff --cached --quiet; then
+          status=0
+          git diff --cached --quiet || status=$?
+          if [[ "$status" == 0 ]]; then
             echo "Tema já aplicado."
             exit 0
           fi
+          if [[ "$status" != 1 ]]; then
+            echo "::error::Falha ao verificar a área de preparação."
+            exit 1
+          fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -qm "chore: aplicar tema Fluent 2 à exportação"
-          git push origin HEAD:refs/heads/main
+          git commit -qm "chore: aplicar tema Fluent 2 à exportação" >/dev/null 2>&1 || {
+            echo "::error::Falha ao criar o commit do tema."
+            exit 1
+          }
+          git push origin HEAD:refs/heads/main >/dev/null 2>&1 || {
+            echo "::error::Push recusado. Verifique avanço de main e permissões de escrita."
+            exit 1
+          }

@@ -18,7 +18,9 @@ GENERATED = {f"{ASSETS}/{name}" for name in (*FILES, "rotas.js")}
 
 
 def git(*args):
-    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+    return subprocess.check_output(
+        ["git", "-C", str(ROOT), *args], stderr=subprocess.DEVNULL
+    )
 
 
 def inventory(root):
@@ -54,7 +56,7 @@ def routes_from(output):
         path = PurePosixPath(route)
         if (path.is_absolute() or path.as_posix() != route or ".." in path.parts
                 or len(path.parts) < 2 or not path.parts[0].endswith("_offline")
-                or path.suffix != ".html"
+                or path.suffix != ".html" or "arquivos" in path.parts
                 or (len(path.parts) > 2 and path.parts[1] != "paginas")):
             raise ValueError("Rota fora do escopo de publicação")
         page = (output / route).read_text(encoding="utf-8")
@@ -94,15 +96,18 @@ def main():
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(first / name, target)
         if changes:
-            subprocess.run(["git", "-C", str(ROOT), "--literal-pathspecs", "add", "--", *sorted(changes)], check=True)
+            git("--literal-pathspecs", "add", "--", *sorted(changes))
             staged = {os.fsdecode(p) for p in git("diff", "--cached", "--name-only", "-z").split(b"\0") if p}
             if staged != changes:
                 raise ValueError("Arquivos preparados para commit não correspondem à validação")
+            for name in staged:
+                if hashlib.sha256(git("show", ":" + name)).hexdigest() != candidate[name]:
+                    raise ValueError("Conteúdo preparado para commit difere da versão validada")
         print(f"{count} páginas verificadas; {len(changes)} arquivos preparados para publicação.")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, subprocess.SubprocessError) as error:
-        sys.exit(f"Publicação interrompida: {error}")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        sys.exit("Publicação interrompida. Verifique a exportação e a validação em um checkout local.")
